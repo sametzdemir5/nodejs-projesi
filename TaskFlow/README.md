@@ -1,39 +1,65 @@
-# TASKFLOW - Görev ve Proje Yönetim Sistemi API
+# TaskFlow · Türkçe API rehberi
 
-## Proje Tanıtımı (Amaç ve Senaryo)
-Bu proje, Node.js ile Backend Programlama eğitimi kapsamında geliştirilmiş bir REST API projesidir. Bir yazılım şirketinin ekip içerisindeki görevleri, projeleri ve çalışanların sorumluluklarını takip etmesini sağlayan "Görev ve Proje Yönetim Sistemi" altyapısını sunar. Sistem tamamen REST API mantığında çalışmaktadır ve görev oluşturma, atama, durum takibi ile öncelik yönetimi işlemlerini destekler.
+TaskFlow, Node.js ile backend programlama eğitimi kapsamında geliştirilen bir görev yönetimi API’sidir. Bu rehberde Postman ile bir görev oluşturup durumunu güncelleyecek ve yalnızca oluşturduğunuz test kaydını sileceksiniz.
 
-## Proje Özellikleri 
-Bu projede sadece eğitimin 5 günlük zorunlu kapsamındaki özellikler yer almaktadır:
-- Node.js ve Express.js ile backend altyapısı.
-- JSON dosyası (`data/tasks.json`) üzerinde veri yönetimi.
-- Temel CRUD işlemleri (Görev Ekleme, Listeleme, Detay, Güncelleme, Silme).
-- Sadece `Logger` içeren temel Middleware yapısı (Bütün istekleri konsola yazar).
+[Proje özeti](../README.md) · [Rotalar](./routes/tasks.js) · [Görev işlemleri](./controllers/taskController.js)
 
+## Kurulum
 
+Node.js ve npm kurulu olmalı. Terminalde [package.json](./package.json) dosyasının bulunduğu `TaskFlow` klasörünü açın.
 
-## Kurulum Notu
+```bash
+npm install
+npm start
+```
 
-### Gereksinimler
-- Bilgisayarınızda [Node.js](https://nodejs.org/) kurulu olmalıdır.
+Postman’da `baseUrl` değişkenine `http://localhost:3000/api/tasks` değerini verin. İstek gövdeleri için **Body → raw → JSON** seçin.
 
-### Kurulum Adımları
-1. Bu proje klasörünü bilgisayarınıza indirin veya zip'ten çıkartın.
-2. Terminal (veya Komut İstemcisi) açarak proje klasörünün ana dizinine gidin.
-3. Gerekli paketleri kurmak için aşağıdaki komutu çalıştırın:
-   ```bash
-   npm install
-   ```
-4. Sunucuyu başlatmak için aşağıdaki komutu çalıştırın:
-   ```bash
-   npm start
-   ```
-5. Konsolda `Sunucu http://localhost:3000 adresinde çalışıyor...` mesajını göreceksiniz.
+## Görevin yaşam döngüsü
 
-### Test Süreci (Postman)
-Sunucu çalıştıktan sonra Postman uygulamasını açarak aşağıdaki uç noktaları (endpoint'leri) test edebilirsiniz:
-- **POST** `http://localhost:3000/api/tasks` (Yeni Görev Ekleme - Body kısmına JSON formatında veri girin)
-- **GET** `http://localhost:3000/api/tasks` (Tüm Görevleri Listeleme)
-- **GET** `http://localhost:3000/api/tasks/:id` (Belirli Bir Görevi Getirme)
-- **PUT** `http://localhost:3000/api/tasks/:id` (Görev Güncelleme)
-- **DELETE** `http://localhost:3000/api/tasks/:id` (Görev Silme)
+| Adım | İstek | Beklenen yanıt |
+| --- | --- | --- |
+| 1 | `POST {{baseUrl}}` | `201` ve yeni görev |
+| 2 | `GET {{baseUrl}}` | `200` ve görev listesi |
+| 3 | `GET {{baseUrl}}/{{id}}` | `200` ve ilgili görev |
+| 4 | `PUT {{baseUrl}}/{{id}}` | `200` ve güncel görev |
+| 5 | `DELETE {{baseUrl}}/{{id}}` | `200` ve silme mesajı |
+
+### 1. Test görevi oluşturun
+
+```json
+{
+  "title": "Ürün sayfasını kontrol et",
+  "description": "Mobil görünümde sepet düğmesini dene",
+  "assignee": "Samet",
+  "priority": "yüksek"
+}
+```
+
+Yanıttaki `id` değerini Postman’da `id` değişkenine kaydedin. Sunucu ayrıca `createdAt` alanını ISO 8601 biçiminde üretir. Bu örnekte `status` göndermediğiniz için ilk durum `beklemede` olur.
+
+### 2. Listeyi ve görev detayını karşılaştırın
+
+Tablodaki iki `GET` isteğini çalıştırın. Listedeki test kaydının kimliği ile detay yanıtındaki `id` aynı olmalı.
+
+### 3. Durumu güncelleyin
+
+`PUT` isteğinde yalnızca değişecek alanı gönderin. Denetleyici gelen alanları mevcut kayda ekler veya karşılık gelen değerleri değiştirir.
+
+```json
+{ "status": "tamamlandı" }
+```
+
+Yanıtta başlık ve sorumlu aynı kalırken durum değişmelidir.
+
+### 4. Test kaydını kaldırın
+
+`DELETE` isteğini kendi test görevinizin kimliğiyle gönderin. Aynı kimlikle tekrar detay istediğinizde `404` ve aşağıdaki gövde döner.
+
+```json
+{ "message": "Görev bulunamadı" }
+```
+
+## Veriler nerede tutulur?
+
+[Sunucu](./server.js) istekleri günlüğe kaydeder. Görevler [tasks.json](./data/tasks.json) dosyasında saklanır ve sunucu yeniden başlatıldığında korunur. Deneme yaparken örnek veri kullanın. Dosya okunamazsa denetleyici boş bir liste döndürür. Beklenmedik bir boş liste görürseniz yeni kayıt eklemeden önce dosyayı ve JSON biçimini kontrol edin.
